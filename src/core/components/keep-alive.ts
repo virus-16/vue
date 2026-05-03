@@ -30,17 +30,43 @@ function _getMetaKey(vnodeData: VNodeData | undefined, metaKey: string | symbol)
   return null
 }
 
+function looseIndexOf(
+  arr: Array<string | number | symbol>,
+  key: MatchKey
+): boolean {
+  for (let i = 0; i < arr.length; i++) {
+    const item = arr[i]
+    if (item === key) return true
+    if (typeof item === 'string' && typeof key === 'number') {
+      const num = parseFloat(item)
+      if (!isNaN(num) && num === key) return true
+    }
+    if (typeof item === 'number' && typeof key === 'string') {
+      const num = parseFloat(key)
+      if (!isNaN(num) && num === item) return true
+    }
+  }
+  return false
+}
+
 function matches(
   pattern: string | RegExp | Array<string | number | symbol>,
   key: MatchKey
 ): boolean {
   if (isArray(pattern)) {
-    return pattern.indexOf(key as any) > -1
+    return looseIndexOf(pattern, key)
   } else if (typeof pattern === 'string') {
-    if (typeof key === 'string') {
-      return pattern.split(',').indexOf(key) > -1
+    const parts = pattern.split(',')
+    const items: Array<string | number> = []
+    for (let i = 0; i < parts.length; i++) {
+      const part = parts[i].trim()
+      items.push(part)
+      const num = parseFloat(part)
+      if (!isNaN(num)) {
+        items.push(num)
+      }
     }
-    return false
+    return looseIndexOf(items, key)
   } else if (isRegExp(pattern)) {
     if (typeof key === 'string' || typeof key === 'number') {
       return pattern.test(String(key))
